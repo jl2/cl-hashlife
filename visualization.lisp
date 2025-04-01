@@ -17,22 +17,33 @@
 (in-package :cl-hashlife)
 
 (defclass hashlife-viz-context ()
-  ((output-directory :initarg :output-directory)
-   (base-filename :initform "life" :initarg :base-filename)
-   (output-type :initform "svg")
-   (dot-stream :initform nil)
-   (label-nodes :initform nil :initarg :label-nodes)
+  ((output-directory :initarg :output-directory
+                     :documentation "The output directory")
+   (filename-prefix :initform "life"
+                    :initarg :filename-prefix
+                  :documentation "The filename prefix used before the digits in the filename of an animation frame.  For example <filename-prefix>0000.svg")
+   (output-type :initform "svg"
+                :documentation "The output format passed to GraphViz.  svg, pdf, png, ps, dot, etc." )
+   (dot-stream :initform nil
+               :documentation "A handle to the current Dot file output stream.")
+   (label-nodes :initform nil
+                :initarg :label-nodes
+                :documentation "Whether or not to label nodes in the GraphViz output.")
 
    (line-type :initform "ortho" :initarg :line-type)
    (ranksep :initform 2.0 :initarg :ranksep)
    (nodesep :initform 2.0 :initarg :nodesep)
 
-   (open-image :initform t :initarg :open-image)
+   (open-image :initform t
+               :initarg :open-image
+               :documentation "")
 
    (depth :initform 20
-          :initarg :depth)
+          :initarg :depth
+          :documentation "Maximum quadtree depth to expand.")
    (expand-level :initform 0
-                 :initarg :expand-level)
+                 :initarg :expand-level
+                 :documentation "The quadtree level to expand.")
    (level :initform 1
           :initarg :level)
    (lower-left :initform nil
@@ -54,7 +65,7 @@
    (created-node-files :initform nil)
    (created-files :initform nil)
    (dot-nodes :initform nil))
-  (:documentation "Context about a Hashlife visualization."))
+  (:documentation "All of the context required to generate Hashlife visualizations."))
 
 (defun make-viz-context (output-directory &key
                                             (base-filename "life")
