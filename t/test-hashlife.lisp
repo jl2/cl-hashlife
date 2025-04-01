@@ -28,10 +28,16 @@
 
 
 (defun validate-tree (node)
+  "Validate the level of a QTNode and that its children sum up to the expected value.
+Validates children nodes recursively."
   (if (> (q-level node) 0)
       (and (>= (q-n node) 0)
-           (<= (q-n node) (expt 2 (* 2 (q-level node))))
-           (= (hl:q-level (q-nw node)) (hl:q-level (q-ne node)) (hl:q-level (q-sw node)) (hl:q-level (q-se node)))
+           (<= (q-n node) (expt 2 (* 2
+                                     (q-level node))))
+           (= (hl:q-level (q-nw node))
+              (hl:q-level (q-ne node))
+              (hl:q-level (q-sw node))
+              (hl:q-level (q-se node)))
            (= (q-n node)
               (+ (hl:q-n (q-nw node))
                  (hl:q-n (q-ne node))
