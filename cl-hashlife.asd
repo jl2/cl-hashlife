@@ -33,8 +33,10 @@
                (:file "input-output")
                (:file "points")
 
-               (:file "hashlife")
                (:file "utilities")
+               (:file "hashlife")
+               (:file "baseline")
+               
                (:file "visualization")
                (:file "main"))
 
