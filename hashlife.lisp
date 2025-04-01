@@ -406,8 +406,8 @@ the 3x3 sub-neighborhoods of 1x1 cells using the standard life rule."
 (defun centered-horizontal (w e)
   (q-join (q-se (q-ne w))
           (q-sw (q-nw e))
-          (q-ne (q-se e))
-          (q-ne (q-sw e))))
+          (q-ne (q-se w))
+          (q-nw (q-sw e))))
 
 (defun centered-vertical (n s)
   (q-join (q-se (q-sw n))
