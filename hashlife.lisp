@@ -15,9 +15,7 @@
 ;; OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 (in-package :cl-hashlife)
-
-(defun qtnode-hash-func (val)
-  (sxhash (q-hash val)))
+(declaim (optimize (safety 3) (debug 3)))
 
 (deftype maybe (thing)
   "A thing or null."
@@ -126,14 +124,16 @@
                 (q-n se)
                 0))))
 
-(declaim (inline to-64-bit)
-         (ftype (function ((unsigned-byte 63)) (unsigned-byte 63)) to-64-bit))
+;; (declaim (inline to-64-bit)
+;;          (ftype (function ((unsigned-byte 63)) (unsigned-byte 63)) to-64-bit))
 
 (defun to-64-bit (num)
-  (logand num (- (ash 1 63) 1)))
+  num
+  ;;(coerce (logand num (- (ash 1 63) 1)) '(unsigned-byte 63))
+  )
 
 (defun hash-version-1 (nw ne sw se)
-  (declare (optimize (speed 1) (space 3) (safety 0) (debug 0))
+  (declare (optimize (speed 1) (space 3) (safety 3) (debug 3))
            (type qtnode nw ne sw se))
   (to-64-bit (+ (q-level nw)
                 2
@@ -143,7 +143,7 @@
                 (to-64-bit (* 4318490180473 (q-hash se))))))
 
 (defun hash-version-2 (nw ne sw se)
-  (declare (optimize (speed 1) (space 3) (safety 0) (debug 0))
+  (declare (optimize (speed 1) (space 3) (safety 3) (debug 3))
            (type qtnode nw ne sw se))
   (+ (q-level nw)
      2
@@ -168,7 +168,7 @@
           (q-hash se))))))
 
 (defun hash-version-3 (nw ne sw se)
-  (declare (optimize (speed 2) (space 3) (safety 0) (debug 0))
+  (declare (optimize (speed 2) (space 3) (safety 3) (debug 3))
            (type qtnode nw ne sw se))
   (+ (q-level nw)
      2
