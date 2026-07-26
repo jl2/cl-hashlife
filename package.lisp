@@ -1,6 +1,4 @@
-;; package.lisp
-
-;; Copyright (c) 2023 Jeremiah LaRocco <jeremiah_larocco@fastmail.com>
+;; Copyright (c) 2026 Jeremiah LaRocco <jeremiah_larocco@fastmail.com>
 
 
 (defpackage :cl-hashlife
