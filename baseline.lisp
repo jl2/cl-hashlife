@@ -5,67 +5,99 @@
 (defparameter *baseline-temp-table* (make-hash-table :test 'equalp :size 100)
   "Avoid excessive hash table allocation in baseline-life.")
 
-(defmethod show-life ((node list)
-                      &optional (stream t) (level 0))
-  "Write a life cell pattern to stream."
-  (values node
-          (show-life-list stream node level)))
-
 (defmethod show-life-iteration ((node list)
-                                n
-                                &optional (stream t) (level 0))
-  (loop
-    :for current = node
-      :then (iterate-baseline-life current)
-    :for i :to n
-    :do
-       (show-life current stream level)
-    :finally (return current)))
+                                  n
+                                  &key
+                                    min-x min-y
+                                    max-x max-y
+                                    (stream t) (level 0))
+    (loop
+      :for current = node
+        :then (iterate-baseline-life current)
+      :for i :to n
+      :do
+         (show-life current :min-x min-x
+                            :min-y min-y
+                            :max-x max-x
+                            :max-y max-y
+                            :stream stream :level level)
+      :finally (return current)))
 
 
-(defun show-life-list (stream pts
-                       &optional (level 0))
+
+(defmethod show-life ((pts list)
+                           &key
+                             min-x min-y
+                             max-x max-y
+                             (stream t)
+                             (level 0))
   "Write a life cell pattern to stream."
   (declare (type (or  stream t) stream)
-           (type  list pts)
-           (type  fixnum level))
+           (type (or null integer) min-x max-x min-y max-y)
+           (type list pts)
+           (type fixnum level))
   (flet ((normalize (x)
            (declare (type fixnum x))
            (the fixnum (ash x level))))
-
     (let ((cnt 0)
           (remaining-pts (sort pts
                                #'pt-<)))
       (declare (type fixnum cnt)
                (type list remaining-pts))
-      (multiple-value-bind (min-x min-y max-x max-y) (game-bounds remaining-pts)
-        (declare (type fixnum min-x min-y max-x max-y))
-        (loop
-          :for y fixnum :from (normalize min-y)
-            :to (normalize max-y)
-          :for real-y fixnum :from min-y
-            :to max-y
-          :do
-             (loop
-               :for x fixnum :from (normalize min-x) :to (normalize max-x)
-               :for real-x fixnum :from min-x :to max-x
-               :for elem = (2d-pt real-x real-y)
-               :do
-                  (if-let ((it (find elem remaining-pts :test #'pt-=)))
-                    (progn
-                      (setf remaining-pts (remove elem remaining-pts :test #'pt-=))
-                      (incf cnt)
-                      (with-slots (gray) it
-                        (declare (type number gray))
-                        (cond ((> gray 0.7)
-                               (format stream "██"))
-                              ((> gray 0.5)
-                               (format stream "▒▒"))
-                              ((> gray 0.2)
-                               (format stream "░░")))))
-                    (format stream "  ")))
-             (format stream "~%")))
-      (format stream "⛳~%")
+      (cond
+        ((and min-x min-y max-x max-y)
+         (format t "Looping from ~a to ~a x and  ~a to ~a y~%"
+                 (normalize (min min-x max-x)) (normalize (max min-x max-x))
+                 (normalize (min min-y max-y)) (normalize (max min-y max-y)))
+         (loop
+           :for real-x :from (normalize (min min-x max-x)) :below (normalize (max min-x max-x))
+           :do
+              (loop
+                :for real-y :from (normalize (min min-y max-y)) :below (normalize (max min-y max-y))
+                :for elem = (2d-pt real-x real-y)
+                :do
+                   (if-let ((it (find elem remaining-pts :test #'pt-=)))
+                     (progn
+                       (setf remaining-pts (remove elem remaining-pts :test #'pt-=))
+                       (incf cnt)
+                       (with-slots (gray) it
+                         (declare (type number gray))
+                         (cond ((> gray 0.7)
+                                (format stream "██"))
+                               ((> gray 0.5)
+                                (format stream "▒▒"))
+                               ((> gray 0.2)
+                                (format stream "░░"))
+                               (t (format t "bad?~%")))))
+                     (format stream "  "))
+                )))
+        (t
+         (multiple-value-bind (game-min-x game-min-y game-max-x game-max-y) (game-bounds remaining-pts)
+           (declare (type fixnum game-min-x game-min-y game-max-x game-max-y))
+           
+           (loop
+             :for real-y fixnum :from game-min-y
+               :to game-max-y
+             :do
+                (loop
+                  :for real-x fixnum :from game-min-x :to game-max-x
+                  :for elem = (2d-pt real-x real-y)
+                  :do
+                     (if-let ((it (find elem remaining-pts :test #'pt-=)))
+                       (progn
+                         (setf remaining-pts (remove elem remaining-pts :test #'pt-=))
+                         (incf cnt)
+                         (with-slots (gray) it
+                           (declare (type number gray))
+                           (cond ((> gray 0.7)
+                                  (format stream "██"))
+                                 ((> gray 0.5)
+                                  (format stream "▒▒"))
+                                 ((> gray 0.2)
+                                  (format stream "░░")))))
+                       (format stream "  ")))
+                (format stream "~%")))))
+      (format t "⛳~%")
       (values cnt))))
 
 

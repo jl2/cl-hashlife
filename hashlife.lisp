@@ -37,14 +37,6 @@
                      sw
                      se))
 
-            ((< x 0)
-             (q-join nw
-                     ne
-                     (set-bit sw
-                              (+ x offset)
-                              (- y offset))
-                     se))
-
             ((< y 0)
              (q-join nw
                      (set-bit ne
@@ -53,6 +45,14 @@
                      sw
                      se))
             ((< x 0)
+             (q-join nw
+                     ne
+                     (set-bit sw
+                              (+ x offset)
+                              (- y offset))
+                     se))
+
+            (t
              (q-join nw
                      ne
                      sw
@@ -81,7 +81,7 @@
              (get-bit sw
                       (- x offset)
                       (+ y offset)))
-            ((< x 0)
+            (t
              (get-bit se
                       (- x offset)
                       (- y offset)))))))
@@ -180,7 +180,7 @@
      (* 101 (q-hash sw))
      (* 1007 (q-hash se))))
 
-(defparameter *join-hash-function* #'hash-version-4)
+(defparameter *join-hash-function* #'hash-version-3)
 (declaim (type function *join-hash-function* ))
 (defun compute-hash (nw ne sw se)
   (declare (optimize (speed 2) (space 3) (safety 0) (debug 0))
@@ -875,9 +875,9 @@ the rectangle (x,y) -> (lower-bound - upper-bound)"
         :then (advance node i)
       :do
          (format stream "baseline~%===========================================================================================~%")
-         (show-life this-pat stream)
+         (show-life this-pat :stream stream)
          (format stream "~%hashlife~%===========================================================================================~%")
-         (show-life this-node stream)
+         (show-life this-node :stream stream)
          (format stream "====================================================================================================~%"))))
 
 (defun crop-points (pts lower-left upper-right)
@@ -920,3 +920,23 @@ the rectangle (x,y) -> (lower-bound - upper-bound)"
                    *off* *off*)
            (q-join *off* *on*
                    *on* *on*))))
+
+(defmethod show-life ((node qtnode)
+                      &key
+                        min-x min-y
+                        max-x max-y
+                        (stream t)
+                        (level 0))
+  (show-life
+   (expand node
+           :level level
+           :min-x min-x
+           :min-y min-y
+           :max-x max-x
+           :max-y max-y)
+   :min-x min-x
+   :min-y min-y
+   :max-x max-x
+   :max-y max-y
+   :stream stream
+   :level level))

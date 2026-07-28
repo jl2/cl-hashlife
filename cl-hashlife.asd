@@ -20,14 +20,37 @@
   :license  "ISC"
   :version "0.0.1"
   :serial t
-  :depends-on (#:command-line-arguments
+  :depends-on (
+
+               #+spacenav
+               #:spacenav
+
+               #:command-line-arguments
                #:uiop
                #:alexandria
                #:str
                #:3d-vectors
+               #:3d-matrices
                #:lparallel
                #:svg
-               #-sbcl #:cl-unicode)
+               #-sbcl #:cl-unicode
+
+               #:cl-glfw3
+               #:cl-opengl
+
+               #:ieee-floats
+               #:local-time
+               #:osicat
+
+               #:zpng
+               #:simple-png
+
+               #:bordeaux-threads
+               #:lparallel
+               #:trivial-main-thread
+
+               )
+
   :components ((:file "package")
                (:file "manual-memoizer")
                (:file "input-output")
