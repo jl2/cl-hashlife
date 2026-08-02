@@ -142,10 +142,12 @@ the next generation."
               (loop
                 :for b :in '(-1 0 1)
                 :do
-                   (incf (gethash (2d-pt (+ (pt-x pt) a)
-                                         (+ (pt-y pt) b))
-                                  counter
-                                  0)))))
+                   (let ((pt (2d-pt (+ (pt-x pt) a)
+                                         (+ (pt-y pt) b))))
+                     (declare (dynamic-extent pt))
+                     (incf (gethash pt
+                                    counter
+                                    0))))))
     (loop
       :for pt
         :being :the hash-keys :of counter

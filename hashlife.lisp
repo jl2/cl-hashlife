@@ -23,34 +23,41 @@
   (ash 1 (q-level node)))
 
 (defun set-bit (node x y)
+  "Return a copy of node with cell at x and y turned on."
   (with-slots (level nw ne sw se) node
     (let ((offset (ash 1 (- level 2))))
-      (cond ((zerop level)
-             *on*)
+      (cond
 
-            ((and (< x 0)
-                  (< y 0))
-             (q-join (set-bit nw
-                              (+ x offset)
-                              (+ y offset))
-                     ne
-                     sw
-                     se))
+        ;; At the bottom return the singleton on node
+        ((zerop level)
+         *on*)
 
-            ((< y 0)
-             (q-join nw
-                     (set-bit ne
-                              (- x offset)
-                              (+ y offset))
-                     sw
-                     se))
-            ((< x 0)
-             (q-join nw
-                     ne
-                     (set-bit sw
-                              (+ x offset)
-                              (- y offset))
-                     se))
+        ;; Left of and below the origin replaces the top left cell
+        ((and (< x 0)
+              (< y 0))
+         (q-join (set-bit nw
+                          (+ x offset)
+                          (+ y offset))
+                 ne
+                 sw
+                 se))
+
+        ;; Right of and above the origin replaces the top right cell
+        ((< x 0)
+         (q-join nw
+                 (set-bit ne
+                          (- x offset)
+                          (+ y offset))
+                 sw
+                 se))
+        ;; Left of and above the origin replaces the bottom left cell
+        ((< y 0)
+         (q-join nw
+                 ne
+                 (set-bit sw
+                          (+ x offset)
+                          (- y offset))
+                 se))
 
             (t
              (q-join nw
@@ -861,9 +868,12 @@ the rectangle (x,y) -> (lower-bound - upper-bound)"
           #'pt-<)))
 
 (defun same-pattern (pts expanded)
-  (every #'hl::pt-= (align pts) (align expanded)))
+  (every #'pt-=
+         (align pts)
+         (align expanded)))
 
 (defun show-side-by-side (pat-name n &optional (stream t))
+  "Show Hashlife and 'baseline' life side-by-side."
   (declare (type integer n))
   (let* ((pat (read-game-file pat-name))
          (node (construct pat)))
@@ -881,11 +891,13 @@ the rectangle (x,y) -> (lower-bound - upper-bound)"
          (format stream "====================================================================================================~%"))))
 
 (defun crop-points (pts lower-left upper-right)
-  (loop :for pt :in pts
-        :when (pt-in-box pt lower-left upper-right)
-          :collect pt))
+  (loop
+    :for pt :in pts
+    :when (pt-in-box pt lower-left upper-right)
+      :collect pt))
 
 (defun testpat2 ()
+  "Build a quadtree test pattern."
   (q-join
    (q-join (q-join *on* *on*
                    *on* *on*)

@@ -10,6 +10,18 @@
    #:main
 
 
+   ;; Points
+   #:2d-pt
+   #:3d-pt
+   #:make-pt
+   #:pt-gray
+   #:pt-x
+   #:pt-y
+   #:pt-=
+   #:pt-+
+
+
+   ;; Visualization
    #:make-context
    #:to-svg
    #:qt-to-svg
@@ -50,15 +62,6 @@
 
    ;; O(n) life using lists of (x . y) coordinates
    #:iterate-baseline-life
-
-   #:2d-pt
-   #:3d-pt
-   #:make-pt
-   #:pt-gray
-   #:pt-x
-   #:pt-y
-   #:pt-=
-   #:pt-+
 
    ;; Hashlife functions translated from this Python:
    ;; https://github.com/johnhw/hashlife
