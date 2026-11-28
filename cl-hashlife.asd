@@ -22,28 +22,17 @@
   :serial t
   :depends-on (
 
-               #+spacenav
-               #:spacenav
-
                #:command-line-arguments
                #:uiop
                #:alexandria
                #:str
-               #:3d-vectors
-               #:3d-matrices
-               #:lparallel
+
                #:svg
                #-sbcl #:cl-unicode
-
-               #:cl-glfw3
-               #:cl-opengl
 
                #:ieee-floats
                #:local-time
                #:osicat
-
-               #:zpng
-               #:simple-png
 
                #:bordeaux-threads
                #:lparallel
@@ -54,6 +43,7 @@
   :components ((:file "package")
                (:file "input-output")
                (:file "points")
+               (:file "manual-memoizer")
 
                (:file "utilities")
                (:file "hashlife")

@@ -18,6 +18,33 @@
   (hash 0 :type integer)
   (next-generation nil :type (maybe qtnode)))
 
+(defmethod show-life-iteration ((node qtnode)
+                                n
+                                &key
+                                  min-x min-y
+                                  max-x max-y
+                                  (stream t) (level 0))
+  (declare (ignorable min-x min-y max-x max-y))
+  (loop
+    :for current = node :then (advance current 1)
+    :for i :below n
+    :do
+       (show-life current
+                  :stream stream
+                  :level level
+                  :min-x min-x
+                  :min-y min-y
+                  :max-x max-x
+                  :max-y max-y)))
+
+(defparameter *on* (make-qtnode :level 0 :n 1 :hash 1)
+  "Base level binary node 1")
+
+(defparameter *off* (make-qtnode :level 0 :n 0 :hash 0)
+  "Base level binary node 0")
+
+(defparameter *mask* (1- (ash 1 63)))
+
 (defun node-size (node)
   "Width/height in cells of a Quadtree node."
   (ash 1 (q-level node)))
@@ -187,81 +214,120 @@
      (* 101 (q-hash sw))
      (* 1007 (q-hash se))))
 
+(defparameter *join-hash-function* #'hash-version-3)
+(declaim (type function *join-hash-function* ))
 (defun compute-hash (nw ne sw se)
   (declare (optimize (speed 2) (space 3) (safety 0) (debug 0))
            (type qtnode nw ne sw se))
-  (hash-version-3 nw ne sw se))
+  (funcall *join-hash-function* nw ne sw se))
 
 
 
+(defparameter *join-memo* (make-manual-memoizer :hash-function #'compute-hash :enabled t))
 
-(defparameter *on* (make-qtnode :level 0 :n 1 :hash 1)
-  "Base level binary node 1")
+(defparameter *zero-memo* (make-manual-memoizer :hash-function #'identity :enabled t))
 
-(defparameter *off* (make-qtnode :level 0 :n 0 :hash 0)
-  "Base level binary node 0")
+(defparameter *successor-memo* (make-manual-memoizer :hash-function (lambda (node j) (+
+                                                                                      (* 100000 (q-hash node))
+                                                                                      j))
+                                                     :enabled t))
+(defparameter *next-gen-memo* (make-manual-memoizer
+                               :hash-function #'q-hash
+                               :enabled nil))
+(defun mm-reset-all ()
+  (mm-reset *join-memo*)
+  (mm-reset *successor-memo*)
+  (mm-reset *zero-memo*))
 
-(defparameter *node-cache* (make-hash-table :size 1000))
+
+(defun mm-stats (memo)
+  (with-slots (hash-table hit-count miss-count hi-count call-count) memo
+    (let* (
+           (cache-hit-rate (if (and (not (zerop  hit-count))
+                                    (not  (zerop call-count)))
+                               (/ hit-count
+                                  call-count
+                                  1.0)
+                               0)))
+      (multiple-value-bind (g10 g20 g50 g100 g500 g1000)
+          (loop :for pt
+                  :being :the hash-keys
+                    :of hash-table
+                      :using (hash-value node)
+                :counting (> (q-n node) 10) :into g10
+                :counting (> (q-n node) 20) :into g20
+                :counting (> (q-n node) 50) :into g50
+                :counting (> (q-n node) 100) :into g100
+                :counting (> (q-n node) 500) :into g500
+                :counting (> (q-n node) 1000) :into g1000
+                :finally (return (values g10 g20 g50 g100 g500 g1000)))
+        (format t "Cache hit rate: ~a~%" cache-hit-rate)
+        (format t "Nodes >10 pop : ~a~%" g10)
+        (format t "Nodes >20 pop : ~a~%" g20)
+        (format t "Nodes >50 pop : ~a~%" g50)
+        (format t "Nodes >100 pop : ~a~%" g100)
+        (format t "Nodes >500 pop : ~a~%" g500)
+        (format t "Nodes >1000 pop : ~a~%" g1000)))))
 
 (defun q-join (nw ne sw se)
   "Combine four children at level `k-1` to a new node at level `k`.
 If this is cached, return the cached node.
 Otherwise, create a new node, and add it to the cache."
   (declare (type qtnode nw ne sw se))
-  (let ((hash-value (compute-hash nw ne sw se) ))
-    (multiple-value-bind (node existed) (gethash hash-value *node-cache*)
-      (declare (ignorable node))
-      (when (null existed)
-        (setf (gethash (compute-hash nw ne sw se) *node-cache*)
-              (make-qtnode :level (1+ (q-level nw))
-                           :nw nw
-                           :ne ne
-                           :sw sw
-                           :se se
-                           :n (+ (q-n nw)
-                                 (q-n ne)
-                                 (q-n sw)
-                                 (q-n se))
-                           :hash hash-value))))
-    (gethash hash-value *node-cache*)))
 
-(defparameter *zero-nodes* (make-hash-table :size 64))
+
+  (multiple-value-bind (val found) (mm-get *join-memo* nw ne sw se)
+    (cond
+      (found
+       val)
+      ((not found)
+       (mm-add *join-memo* (list nw ne sw se)
+               (progn
+                 (make-qtnode :level (1+ (q-level nw))
+                              :nw nw
+                              :ne ne
+                              :sw sw
+                              :se se
+                              :n (+ (q-n nw)
+                                    (q-n ne)
+                                    (q-n sw)
+                                    (q-n se))
+                              :hash (compute-hash nw ne sw se))))))))
 
 (defun get-zero (k)
   "Return an empty node at level `k`."
   (declare (type integer k))
 
-  (multiple-value-bind (val found) (gethash k *zero-nodes*)
+  (multiple-value-bind (val found) (mm-get *zero-memo*  k)
     (cond
       (found
        val)
       ((not found)
-       (let ((k-zero (if (> k 0)
-                         (let ((omk (- k 1)))
-                           (q-join (get-zero omk)
-                                   (get-zero omk)
-                                   (get-zero omk)
-                                   (get-zero omk)))
-                         *off*)))
-         (setf (gethash k *zero-nodes*) k-zero)
-         k-zero)))))
+       (mm-add *zero-memo*
+               (list k)
+               (if (> k 0)
+                   (let ((omk (- k 1)))
+                     (q-join (get-zero omk)
+                             (get-zero omk)
+                             (get-zero omk)
+                             (get-zero omk)))
+                   *off*))))))
 
 (defun center (m &optional (times 1))
   "Return a node at level `k+1`, which is centered on the given quadtree node."
   (declare (type qtnode m))
-  (loop
-    :for i :to times
-    :for z = (get-zero (q-level (q-nw m)))
-      :then (get-zero (q-level (q-nw centered)))
-    :for centered = m
-      :then
-      (with-slots (nw ne sw se) centered
-        (q-join
-         (q-join z z z nw)
-         (q-join z z ne z)
-         (q-join z sw z z)
-         (q-join se z z z)))
-    :finally (return centered)))
+  (loop :for i :to times
+        :for z = (get-zero (q-level (q-nw m)))
+          :then (get-zero (q-level (q-nw centered)))
+        :for centered = m
+          :then
+          (with-slots (nw ne sw se) centered
+            (q-join
+             (q-join z z z nw)
+             (q-join z z ne z)
+             (q-join z sw z z)
+             (q-join se z z z)))
+        :finally (return centered)))
 
 
 ;; (declaim (inline inner-successor

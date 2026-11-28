@@ -68,7 +68,7 @@ Like `make-life`, but constructs a Hashlife quadtree."
                                            (filter uiop/pathname:*wild-file-for-directory*)
                                            (size-limit-in-bytes (* 100 1024))
                                            (stream t))
-  "Create"
+  "Find all supported Life files in directory matching filter and size-limit-in-bytes and show them on stream."
   (loop :for file-name :in (uiop:directory-files directory filter)
         :for fname = (concatenate 'string
                                   (pathname-name file-name)
