@@ -52,7 +52,6 @@
                )
 
   :components ((:file "package")
-               (:file "manual-memoizer")
                (:file "input-output")
                (:file "points")
 
