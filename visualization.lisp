@@ -54,7 +54,7 @@
   (:documentation "All of the context required to generate Hashlife visualizations."))
 
 (defun make-viz-context (output-directory &key
-                                            (base-filename "life")
+                                            (filename-prefix "life")
                                             (depth 20)
                                             (label-nodes nil)
                                             (level 1)
@@ -70,7 +70,7 @@
                                             (line-type "spline"))
   (ensure-directories-exist output-directory)
   (make-instance 'hashlife-viz-context
-                 :base-filename base-filename
+                 :filename-prefix filename-prefix
                  :output-directory output-directory
                  :depth depth
                  :level level
@@ -104,8 +104,8 @@
             output-type)))
 
 (defun build-animation-imagename (viz-context i)
-  (with-slots (base-filename output-directory output-type) viz-context
-    (format nil "~a/~a~8,'0d.~a" output-directory base-filename i output-type)))
+  (with-slots (filename-prefix output-directory output-type) viz-context
+    (format nil "~a/~a~8,'0d.~a" output-directory filename-prefix i output-type)))
 
 (defun maybe-dot-attribute (thing value)
   (if value
@@ -116,7 +116,7 @@
   `(unwind-protect
         (progn
           (let ((should-start-and-finish-dot nil))
-            (with-slots (base-filename created-files output-type dot-stream) ,viz-context
+            (with-slots (filename-prefix created-files output-type dot-stream) ,viz-context
               (setf should-start-and-finish-dot (null dot-stream))
               (when should-start-and-finish-dot
                 (start-dot-file viz-context ,name)))
@@ -155,8 +155,8 @@
             (maybe-dot-attribute "label" label))))
 
 (defun start-dot-file (viz-context name)
-  (with-slots (base-filename dot-stream line-type ranksep nodesep) viz-context
-    (setf dot-stream (open (build-filename viz-context base-filename "dot")
+  (with-slots (filename-prefix dot-stream line-type ranksep nodesep) viz-context
+    (setf dot-stream (open (build-filename viz-context filename-prefix "dot")
                            :direction :output
                            :if-exists :supersede))
     (format dot-stream
@@ -169,9 +169,9 @@
             "nodesep=~f~%" nodesep)))
 
 (defun finish-dot-file (viz-context)
-  (with-slots (base-filename dot-stream output-type created-files) viz-context
-    (let* ((dot-filename (build-filename viz-context base-filename "dot"))
-           (imagename (build-imagename viz-context base-filename))
+  (with-slots (filename-prefix dot-stream output-type created-files) viz-context
+    (let* ((dot-filename (build-filename viz-context filename-prefix "dot"))
+           (imagename (build-imagename viz-context filename-prefix))
            (dot-cmd (format nil
                             "dot -T~a -o~a ~a"
                             output-type

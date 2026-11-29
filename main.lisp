@@ -69,7 +69,7 @@
 
     (t
      (let ((vc (make-viz-context output
-                                :base-filename (pathname-name input)
+                                :filename-prefix (pathname-name input)
                                 :depth depth
                                 :view-width (vec2 width width))))
        (cond
