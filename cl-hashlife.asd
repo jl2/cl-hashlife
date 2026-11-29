@@ -6,25 +6,24 @@
   :license  "ISC"
   :version "0.0.1"
   :serial t
-  :depends-on (
+  :depends-on
+  (
+   #:command-line-arguments
+   #:uiop
+   #:alexandria
+   #:str
 
-               #:command-line-arguments
-               #:uiop
-               #:alexandria
-               #:str
+   #:svg
+   #-sbcl #:cl-unicode
 
-               #:svg
-               #-sbcl #:cl-unicode
+   #:ieee-floats
+   #:local-time
+   #:osicat
 
-               #:ieee-floats
-               #:local-time
-               #:osicat
-
-               #:bordeaux-threads
-               #:lparallel
-               #:trivial-main-thread
-
-               )
+   #:bordeaux-threads
+   #:lparallel
+   #:trivial-main-thread
+   )
 
   :components ((:file "package")
                (:file "input-output")
