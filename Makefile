@@ -1,12 +1,19 @@
-cl-hashlife: manifest.txt *.lisp *.asd
-	buildapp --output hashlife --manifest-file manifest.txt --load-system asdf --load-system alexandria  --load-system cl-hashlife --entry 'hl:main'
+# Build hashlife
 
+hashlife: *.lisp *.asd Makefile
+	buildapp --output hashlife \
+             --load ~/quicklisp/setup.lisp \
+             --eval '(ql:quickload :cl-hashlife)' \
+             --entry 'hl:main'
 
-manifest.txt: *.asd
-	sbcl --no-userinit --no-sysinit --non-interactive --load ~/quicklisp/setup.lisp --eval '(ql:quickload :alexandria)'  --eval '(ql:write-asdf-manifest-file "~/lisp/cl-hashlife/manifest.txt")'
-
+test: t/*.lisp *.lisp *.asd Makefile
+	sbcl --eval "(ql:quickload :cl-hashlife.test)" \
+		 --eval "(setf 5am::*on-error* :debug)" \
+                 --eval "(setf 5am::*on-fail* :debug)" \
+		 --eval "(5am:run-all-tests :summary :suite)" \
+		 --eval "(quit)"
 
 clean:
-	rm -Rf manifest.txt cl-hashlife *.fasl
+	rm -Rf *.fasl
 
-.PHONY: clean
+.PHONY: clean test
